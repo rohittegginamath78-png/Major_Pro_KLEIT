@@ -1,78 +1,91 @@
-from flask import Flask, render_template, request, send_from_directory
+from flask import Flask, request, jsonify, send_from_directory
+from flask_cors import CORS
 from tensorflow.keras.models import load_model
-from tensorflow.keras.preprocessing.image import img_to_array
 from PIL import Image
 import numpy as np
 import os
 
 app = Flask(__name__)
+CORS(app)   # Allow React frontend to communicate with Flask
 
-# Load model
-model = load_model("models/model.h5")
+# Load models
+mri_checker = load_model("models/mri_checker.h5")
+tumor_model = load_model("models/model.h5")
 
-# Class order EXACT same as training
-class_labels = ['glioma','meningioma','notumor','pituitary']
+# Tumor class labels
+class_labels = ['glioma', 'meningioma', 'notumor', 'pituitary']
 
+# Upload folder
 UPLOAD_FOLDER = "uploads"
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 
 IMAGE_SIZE = 128
 
+
 def preprocess_image(path):
-    """
-    Matches Google Colab preprocessing EXACTLY:
-    load_img → convert to RGB → resize → /255
-    """
     img = Image.open(path).convert("RGB")
     img = img.resize((IMAGE_SIZE, IMAGE_SIZE))
     arr = np.array(img).astype("float32") / 255.0
-
     return np.expand_dims(arr, axis=0)
 
 
-def predict_tumor(image_path):
+def is_mri_image(path, threshold=0.5):
+    img = preprocess_image(path)
+    pred = float(mri_checker.predict(img)[0][0])
+    return pred < threshold   # True = MRI, False = Non-MRI
 
-    img = preprocess_image(image_path)
 
-    preds = model.predict(img)
+def predict_tumor(path):
+    img = preprocess_image(path)
+    preds = tumor_model.predict(img)
     idx = np.argmax(preds)
     confidence = float(np.max(preds))
-
     label = class_labels[idx]
-
-    # readable label
-    if label == "notumor":
+    
+    if label == 'notumor':
         return "No Tumor", confidence
-    else:
-        return f"Tumor: {label}", confidence
+    
+    return f"Tumor: {label}", confidence
 
 
-@app.route("/", methods=["GET", "POST"])
-def index():
-    if request.method == "POST":
-        file = request.files.get("file")
 
-        if file:
-            file_path = os.path.join(app.config["UPLOAD_FOLDER"], file.filename)
-            file.save(file_path)
+@app.route("/predict", methods=["POST"])
+def predict():
+    file = request.files.get("file")
 
-            result, confidence = predict_tumor(file_path)
+    if not file:
+        return jsonify({"error": "No file uploaded"}), 400
 
-            return render_template(
-                "index.html",
-                result=result,
-                confidence=f"{confidence*100:.2f}%",
-                file_path=f"/uploads/{file.filename}"
-            )
+    # Save file
+    file_path = os.path.join(app.config["UPLOAD_FOLDER"], file.filename)
+    file.save(file_path)
 
-    return render_template("index.html", result=None)
+    # Step 1: Check MRI validity
+    if not is_mri_image(file_path):
+        return jsonify({
+            "result": "Invalid Image — Not an MRI scan",
+            "is_mri": False,
+            "confidence": None,
+            "file_url": f"/uploads/{file.filename}"
+        }), 200
+
+    # Step 2: Tumor prediction
+    result, confidence = predict_tumor(file_path)
+
+    return jsonify({
+        "result": result,
+        "confidence": round(confidence, 4),
+        "is_mri": True,
+        "file_url": f"/uploads/{file.filename}"
+    }), 200
 
 
 @app.route("/uploads/<filename>")
-def uploaded_file(filename):
+def uploaded(filename):
     return send_from_directory(app.config["UPLOAD_FOLDER"], filename)
 
 
+
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=True, port=5000)
