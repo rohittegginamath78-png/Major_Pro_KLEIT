@@ -3,7 +3,7 @@ import { Upload, Brain, AlertCircle, CheckCircle, Loader2, ImageIcon, X, Info } 
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 
-const API_BASE_URL = "http://localhost:5000";
+const API_BASE_URL = "http://127.0.0.1:5000";
 
 interface AnalysisResult {
   result: string;
@@ -278,50 +278,71 @@ const Analyzer = () => {
 
               {result && !isAnalyzing && (
                 <div className="space-y-6 animate-pop-in">
-                  {/* Result Card */}
-                  <div className="p-6 rounded-xl bg-muted/50">
-                    <div className="flex items-start gap-4">
-                      {getResultIcon(result.result)}
-                      <div className="flex-1">
-                        <p className="text-sm text-muted-foreground mb-1">Detection Result</p>
-                        <p className={`text-xl font-bold ${getResultColor(result.result)}`}>
-                          {result.result}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Confidence Score */}
-                  {result.confidence !== null && result.is_mri && (
-                    <div className="p-6 rounded-xl bg-muted/50">
-                      <p className="text-sm text-muted-foreground mb-3">Confidence Score</p>
-                      <div className="flex items-center gap-4">
-                        <div className="flex-1 h-3 bg-muted rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-gradient-primary rounded-full transition-all duration-1000"
-                            style={{ width: `${result.confidence * 100}%` }}
-                          />
-                        </div>
-                        <span className="font-bold text-lg">
-                          {(result.confidence * 100).toFixed(1)}%
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Tumor Tip */}
-                  {result.is_mri && getTumorTip(result.result) && (
-                    <div className="p-6 rounded-xl bg-primary/5 border border-primary/20">
-                      <div className="flex items-start gap-3">
-                        <Info className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                        <div>
-                          <p className="font-medium text-sm text-primary mb-1">Medical Information</p>
-                          <p className="text-sm text-muted-foreground">
-                            {getTumorTip(result.result)}
+                  {/* Invalid MRI Warning */}
+                  {!result.is_mri && (
+                    <div className="p-6 rounded-xl bg-red-50 dark:bg-red-950/20 border-2 border-red-500 dark:border-red-500">
+                      <div className="flex items-start gap-4">
+                        <AlertCircle className="w-6 h-6 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
+                        <div className="flex-1">
+                          <p className="text-lg font-bold text-red-600 dark:text-red-400 mb-2">
+                            Invalid Image
+                          </p>
+                          <p className="text-sm text-red-700 dark:text-red-300">
+                            Please upload a valid MRI scan.
                           </p>
                         </div>
                       </div>
                     </div>
+                  )}
+
+                  {/* Result Card - Only show if valid MRI */}
+                  {result.is_mri && (
+                    <>
+                      <div className="p-6 rounded-xl bg-muted/50">
+                        <div className="flex items-start gap-4">
+                          {getResultIcon(result.result)}
+                          <div className="flex-1">
+                            <p className="text-sm text-muted-foreground mb-1">Detection Result</p>
+                            <p className={`text-xl font-bold ${getResultColor(result.result)}`}>
+                              {result.result}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Confidence Score */}
+                      {result.confidence !== null && (
+                        <div className="p-6 rounded-xl bg-muted/50">
+                          <p className="text-sm text-muted-foreground mb-3">Confidence Score</p>
+                          <div className="flex items-center gap-4">
+                            <div className="flex-1 h-3 bg-muted rounded-full overflow-hidden">
+                              <div
+                                className="h-full bg-gradient-primary rounded-full transition-all duration-1000"
+                                style={{ width: `${result.confidence * 100}%` }}
+                              />
+                            </div>
+                            <span className="font-bold text-lg">
+                              {(result.confidence * 100).toFixed(1)}%
+                            </span>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Tumor Tip */}
+                      {getTumorTip(result.result) && (
+                        <div className="p-6 rounded-xl bg-primary/5 border border-primary/20">
+                          <div className="flex items-start gap-3">
+                            <Info className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+                            <div>
+                              <p className="font-medium text-sm text-primary mb-1">Medical Information</p>
+                              <p className="text-sm text-muted-foreground">
+                                {getTumorTip(result.result)}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </>
                   )}
 
                   {/* Disclaimer */}
