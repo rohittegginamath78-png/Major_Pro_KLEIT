@@ -48,11 +48,11 @@ const Footer = () => {
             <ul className="space-y-3">
               <li>
                 <a
-                  href="mailto:contact@neuroscan.ai"
+                  href="mailto:2ke22cs117@kleit.ac.in"
                   className="flex items-center gap-2 text-muted-foreground hover:text-primary text-sm transition-colors duration-200"
                 >
                   <Mail className="w-4 h-4" />
-                  contact@neuroscan.ai
+                  2ke22cs117@kleit.ac.in
                 </a>
               </li>
               <li>

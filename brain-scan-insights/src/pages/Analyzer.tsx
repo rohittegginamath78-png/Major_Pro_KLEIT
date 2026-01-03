@@ -2,6 +2,7 @@ import { useState, useRef } from "react";
 import { Upload, Brain, AlertCircle, CheckCircle, Loader2, ImageIcon, X, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 const API_BASE_URL = "http://127.0.0.1:5000";
 
@@ -10,6 +11,7 @@ interface AnalysisResult {
   confidence: number | null;
   is_mri: boolean;
   file_url: string;
+  scan_id?: string;
 }
 
 const Analyzer = () => {
@@ -19,6 +21,7 @@ const Analyzer = () => {
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  const { token } = useAuth();
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -63,18 +66,34 @@ const Analyzer = () => {
   const analyzeImage = async () => {
     if (!selectedFile) return;
 
+    if (!token) {
+      toast({
+        title: "Authentication Required",
+        description: "Please log in to analyze MRI scans.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsAnalyzing(true);
     const formData = new FormData();
     formData.append("file", selectedFile);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/predict`, {
+      const response = await fetch(`${API_BASE_URL}/api/predict`, {
         method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
         body: formData,
       });
 
       if (!response.ok) {
-        throw new Error("Analysis failed");
+        const errorData = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+          throw new Error("Session expired. Please log in again.");
+        }
+        throw new Error(errorData.error || "Analysis failed");
       }
 
       const data: AnalysisResult = await response.json();
@@ -90,13 +109,13 @@ const Analyzer = () => {
       } else {
         toast({
           title: "Analysis Complete",
-          description: "Your MRI scan has been analyzed successfully.",
+          description: "Your MRI scan has been analyzed and saved to your history.",
         });
       }
     } catch (error) {
       toast({
         title: "Analysis Failed",
-        description: "Failed to connect to the analysis server. Please ensure the backend is running.",
+        description: error instanceof Error ? error.message : "Failed to connect to the analysis server.",
         variant: "destructive",
       });
     } finally {

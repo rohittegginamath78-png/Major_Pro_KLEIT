@@ -27,8 +27,8 @@ const Contact = () => {
       icon: Mail,
       title: "Email Us",
       description: "For general inquiries and support",
-      value: "contact@neuroscan.ai",
-      href: "mailto:contact@neuroscan.ai",
+      value: "2ke22cs117@kleit.ac.in",
+      href: "mailto:2ke22cs117@kleit.ac.in",
       color: "from-blue-500 to-cyan-500",
     },
     {
