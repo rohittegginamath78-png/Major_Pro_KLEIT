@@ -3,7 +3,3 @@ flask-cors
 tensorflow
 pillow
 numpy
-pymongo
-flask-jwt-extended
-bcrypt
-python-dotenv
